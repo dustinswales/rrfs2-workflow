@@ -31,17 +31,23 @@ set +x
 module purge
 module use "${UFSMPASDIR}/modulefiles"
 module load "${modulefile}"
-set -x
 module list
+set -x
 
 export BUILD_JOBS=${BUILD_JOBS:-8}
 ccpp_suite="MPAS_RRFSv2_alpha"
 extra_opts="-DCMAKE_BUILD_TYPE=Release"
-#extra_opts="-DCMAKE_BUILD_TYPE=debug  -DDEBUG=ON"
-export CMAKE_FLAGS="-DAPP=ATMMPAS -DCCPP_SUITES=${suites} -D32BIT=ON -DMPI=ON ${extra_opts}"
+#extra_opts="-DCMAKE_BUILD_TYPE=debug  -DDEBUG=ON"  # uncommet this line to build the debug version
+export CMAKE_FLAGS="-DAPP=ATMMPAS -DCCPP_SUITES=${ccpp_suite} -D32BIT=ON -DMPI=ON ${extra_opts}"
 
 echo "compiling ufs-weather-model with the MPAS dynamical core ..."
 rm -rf "${BUILD_DIR}"
+if [[ "${modulefile}" == *oneapi && -s "${ESMFMKFILE}" ]]; then  # icx rejects "-cxxlib" in esmf.mk
+  # https://github.com/JCSDA/spack-stack/issues/2241
+  mkdir -p "${BUILD_DIR}"
+  sed 's/ -cxxlib / -lstdc++ /' "${ESMFMKFILE}" > "${BUILD_DIR}/esmf.mk" || exit 1
+  CMAKE_FLAGS+=" -DESMFMKFILE=${BUILD_DIR}/esmf.mk"
+fi
 bash "${UFSMPASDIR}/build.sh" || exit 1
 
 mkdir -p "${HOMErrfs}/exec"

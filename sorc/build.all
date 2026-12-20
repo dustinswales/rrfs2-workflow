@@ -71,8 +71,8 @@ if [[ "${ufs_opt}" == ufs ]]; then
   if [[ -s "${HOMErrfs}/sorc/ufs-weather-model/CMakeLists.txt" ]]; then
     echo "ufs-weather-model is available, just use it. Remove/rename it to re-download it"
   else
-    remote_url="https://github.com/dustinswales/ufs-weather-model"
-    branch_commit="ba25c99"  # use a frozen snapshot
+    remote_url="https://github.com/guoqing-noaa/ufs-weather-model"
+    branch_commit="98ef2912689f25c910f144ef6bfc024bc11e8c79"  # use a frozen snapshot
     GIT_LFS_SKIP_SMUDGE=1 git clone "${remote_url}" ufs-weather-model || exit 1
     cd "${HOMErrfs}/sorc/ufs-weather-model" || exit 1
     GIT_LFS_SKIP_SMUDGE=1 git checkout "${branch_commit}" || exit 1
