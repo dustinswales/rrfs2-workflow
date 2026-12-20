@@ -86,7 +86,8 @@ if [[ "${da_opt}" == "build_rdas" ]]; then
 fi
 
 if [[ "${ufs_opt}" == "ufs" ]]; then  # UFS Weather Model with the MPAS dycore (FCST_MODEL=ufs_mpas)
-  ./build.ufs &> ./log.build.ufs 2>&1 &
+  echo "building ufs" 
+  ./build.ufs_mpas &> ./log.build.ufs_mpas 2>&1 &
 fi
 
 wait
