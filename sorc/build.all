@@ -5,11 +5,18 @@ HOMErrfs="$(dirname "$rundir")"
 # kill the whole build process if Ctrl+C is entered
 # shellcheck disable=SC2317
 cleanup() {
-  echo "Caught Ctrl+C. Killing all background processes..."
-  pkill -P $$  # Kills all child processes of this script
-  exit 1
+  trap '' SIGINT SIGTERM
+  local pid pids
+  pids=$(jobs -p)
+  [[ -z "${pids}" ]] && return
+  echo "Killing all background build processes..."
+  for pid in ${pids}; do kill -TERM -- "-${pid}" 2>/dev/null; done
+  sleep 2
+  for pid in $(jobs -p); do kill -KILL -- "-${pid}" 2>/dev/null; done
 }
-trap cleanup SIGINT SIGTERM
+trap 'echo "Caught Ctrl+C."; exit 1' SIGINT SIGTERM
+trap cleanup EXIT
+set -m
 #
 # get command line parameters
 da_opt="build_rdas"
@@ -46,19 +53,6 @@ if [[ "${chem_opt}" == chem* ]]; then
   git checkout "${branch_commit}"
   git submodule update --init --recursive
 fi
-
-if [[ "${ufs_opt}" == ufs ]]; then
-  cd "${HOMErrfs}/sorc" || exit 1
-  echo "Option 'ufs' found in the command line, downloading ufs-weather-model ......"
-  if [[ "${ufs_opt}" == ufs ]]; then
-    remote_url="https://github.com/dustinswales/ufs-weather-model"
-    branch_commit="feature/rrfsv2_workflow"
-  fi
-  git clone "${remote_url}" ufs-weather-model
-  cd "${HOMErrfs}/sorc/ufs-weather-model" || exit 1
-  git checkout "${branch_commit}"
-  git submodule update --init --recursive
-fi
 cd "${HOMErrfs}/sorc" || exit 1
 
 echo "building all components, it may take more than one hour..."
@@ -70,8 +64,25 @@ echo "building all components, it may take more than one hour..."
 ./build.rank_run  &> ./log.build.rank_run  2>&1 &
 ./build.mpasblend  &> ./log.build.mpasblend  2>&1 &
 
+# download ufs-weather-model while building other non-dependent components
+if [[ "${ufs_opt}" == ufs ]]; then
+  cd "${HOMErrfs}/sorc" || exit 1
+  echo "Option 'ufs' found in the command line, downloading ufs-weather-model ......"
+  if [[ -s "${HOMErrfs}/sorc/ufs-weather-model/CMakeLists.txt" ]]; then
+    echo "ufs-weather-model is available, just use it. Remove/rename it to re-download it"
+  else
+    remote_url="https://github.com/dustinswales/ufs-weather-model"
+    branch_commit="ba25c99"  # use a frozen snapshot
+    GIT_LFS_SKIP_SMUDGE=1 git clone "${remote_url}" ufs-weather-model || exit 1
+    cd "${HOMErrfs}/sorc/ufs-weather-model" || exit 1
+    GIT_LFS_SKIP_SMUDGE=1 git checkout "${branch_commit}" || exit 1
+    GIT_LFS_SKIP_SMUDGE=1 git submodule update --jobs=4 --init --recursive || exit 1
+  fi
+fi
+cd "${HOMErrfs}/sorc" || exit 1
+
 if [[ "${da_opt}" == "build_rdas" ]]; then
-  ./build.rdas &> ./log.build.rdas 2>&1 &
+  ./build.rdas ${ufs_opt} &> ./log.build.rdas 2>&1 &
 fi
 
 if [[ "${ufs_opt}" == "ufs" ]]; then  # UFS Weather Model with the MPAS dycore (FCST_MODEL=ufs_mpas)
