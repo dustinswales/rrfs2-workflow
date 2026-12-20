@@ -7,12 +7,12 @@ HOMErrfs="$(dirname "$rundir")"
 cleanup() {
   trap '' SIGINT SIGTERM
   local pid pids
-  pids=$(jobs -p)
+  pids=$(jobs -pr)
   [[ -z "${pids}" ]] && return
   echo "Killing all background build processes..."
   for pid in ${pids}; do kill -TERM -- "-${pid}" 2>/dev/null; done
   sleep 2
-  for pid in $(jobs -p); do kill -KILL -- "-${pid}" 2>/dev/null; done
+  for pid in $(jobs -pr); do kill -KILL -- "-${pid}" 2>/dev/null; done
 }
 trap 'echo "Caught Ctrl+C."; exit 1' SIGINT SIGTERM
 trap cleanup EXIT
@@ -86,7 +86,6 @@ if [[ "${da_opt}" == "build_rdas" ]]; then
 fi
 
 if [[ "${ufs_opt}" == "ufs" ]]; then  # UFS Weather Model with the MPAS dycore (FCST_MODEL=ufs_mpas)
-  echo "building ufs" 
   ./build.ufs_mpas &> ./log.build.ufs_mpas 2>&1 &
 fi
 
