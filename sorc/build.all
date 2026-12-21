@@ -72,7 +72,7 @@ if [[ "${ufs_opt}" == ufs ]]; then
     echo "ufs-weather-model is available, just use it. Remove/rename it to re-download it"
   else
     remote_url="https://github.com/RRFSx/ufs-weather-model"
-    branch_commit="aa4584c8467d3755dff4afdffdbdd46cf91dc92e"  # use a frozen snapshot
+    branch_commit="d752328cd65aa33aed41d8e10e260cf8349be1d8"  # use a frozen snapshot
     GIT_LFS_SKIP_SMUDGE=1 git clone "${remote_url}" ufs-weather-model || exit 1
     cd "${HOMErrfs}/sorc/ufs-weather-model" || exit 1
     GIT_LFS_SKIP_SMUDGE=1 git checkout "${branch_commit}" || exit 1
