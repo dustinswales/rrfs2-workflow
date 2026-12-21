@@ -36,6 +36,7 @@ get_parms(){
 get_parms "$1"
 get_parms "$2"
 get_parms "$3"
+get_parms "$4"
 
 if [[ "${chem_opt}" == chem* ]]; then
   cd "${HOMErrfs}/sorc" || exit 1
