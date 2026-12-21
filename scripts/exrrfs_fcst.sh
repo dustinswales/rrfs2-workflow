@@ -35,7 +35,11 @@ fi
 #
 ln -snf "${UMBRELLA_PREP_LBC_DATA}"/lbc*.nc .
 
-ln -snf "${FIXrrfs}/physics/${PHYSICS_SUITE}"/* .
+if [[ ${DO_UFS^^} == "TRUE" ]]; then
+  ln -snf "${FIXrrfs}"/ufs_mpas/* .
+else
+  ln -snf "${FIXrrfs}/physics/${PHYSICS_SUITE}"/* .
+fi
 ln -snf "${FIXrrfs}/${MESH_NAME}/${MESH_NAME}.ugwp_oro_data.nc" ./ugwp_oro_data.nc
 zeta_levels=${EXPDIR}/config/ZETA_LEVELS.txt
 nlevel=$(wc -l < "${zeta_levels}")
@@ -199,13 +203,25 @@ else
     timestr=$(date -d "${CDATEp:0:8} ${CDATEp:8:2}" +%Y-%m-%d_%H.%M.%S)
     ${cpreq} "${UMBRELLA_FCST_DATA}/mpasout.${timestr}.nc" "${COMOUT}/fcst_spinup/${WGF}${MEMDIR}"
     cp "${DATA}/log.atmosphere.0000.out" "${COMOUT}/fcst_spinup/${WGF}${MEMDIR}"
-    cp "${DATA}/namelist.atmosphere" "${COMOUT}/fcst_spinup/${WGF}${MEMDIR}"
-    cp "${DATA}/streams.atmosphere" "${COMOUT}/fcst_spinup/${WGF}${MEMDIR}"
+    if [[ ${DO_UFS^^} == "TRUE" ]]; then
+      for f in mpas_out.log input.nml model_configure ufs.configure constituents.xml; do
+        cp "${DATA}/${f}" "${COMOUT}/fcst_spinup/${WGF}${MEMDIR}"
+      done
+    else
+      cp "${DATA}/namelist.atmosphere" "${COMOUT}/fcst_spinup/${WGF}${MEMDIR}"
+      cp "${DATA}/streams.atmosphere" "${COMOUT}/fcst_spinup/${WGF}${MEMDIR}"
+    fi
 
   else # prod cycles, cycling mpasout is copied by the save_for_next task so that next cycle can start much earlier; other mpasout files can be copied when fcst completes
     ${cpreq} "${DATA}/log.atmosphere.0000.out" "${COMOUT}/fcst/${WGF}${MEMDIR}"
-    cp "${DATA}/namelist.atmosphere" "${COMOUT}/fcst/${WGF}${MEMDIR}"
-    cp "${DATA}/streams.atmosphere" "${COMOUT}/fcst/${WGF}${MEMDIR}"
+    if [[ ${DO_UFS^^} == "TRUE" ]]; then
+      for f in mpas_out.log input.nml model_configure ufs.configure constituents.xml; do
+        cp "${DATA}/${f}" "${COMOUT}/fcst/${WGF}${MEMDIR}"
+      done
+    else
+      cp "${DATA}/namelist.atmosphere" "${COMOUT}/fcst/${WGF}${MEMDIR}"
+      cp "${DATA}/streams.atmosphere" "${COMOUT}/fcst/${WGF}${MEMDIR}"
+    fi
     if [[ "${mpasout_interval,,}" != "none"  ]] && [[ -n "${MPASOUT_SAVE2COM_HRS}" ]]; then  # copy mpasout based on the $MPASOUT_SAVE2COM_HRS setting
       read -ra array <<< "${MPASOUT_SAVE2COM_HRS}"
       # shellcheck disable=SC2068
