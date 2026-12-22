@@ -52,6 +52,7 @@ mpasout_fh_line=""
 [[ -n "${mpasout_fh}" ]] && mpasout_fh_line="mpasout_fh:             ${mpasout_fh}"
 #
 # generate input.nml, model_configure, ufs.configure and constituents.xml  on the fly
+#   MPAS and CCPP settings in input.nml, fcst length/output times in model_configure, ESMF/PIO layout in ufs.configure
 #
 ufs_debug=".false."
 ccpp_suite=${UFS_CCPP_SUITE:-MPAS_RRFSv2_alpha}
