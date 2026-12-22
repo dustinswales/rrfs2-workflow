@@ -1,7 +1,7 @@
-start_year:              ${syear}
-start_month:             ${smonth}
-start_day:               ${sday}
-start_hour:              ${shour}
+start_year:              ${start_year}
+start_month:             ${start_month}
+start_day:               ${start_day}
+start_hour:              ${start_hour}
 start_minute:            0
 start_second:            0
 

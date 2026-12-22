@@ -170,85 +170,94 @@ for fhr in ${mpasout_all[@]}; do
     timestr=$(date -d "${CDATEp:0:8} ${CDATEp:8:2}" +%Y-%m-%d_%H.%M.%S)
     ln -snf "${UMBRELLA_FCST_DATA}/mpasout.${timestr}.nc" "${DATA}/"
     ln -snf "${UMBRELLA_FCST_DATA}/mpasout.${timestr}.nc.done" "${DATA}/"
+    # for UFS-MPAS
+    mpasout_fh+=" ${cur_hr}"
   fi
 done
 
-if [[ ${DO_UFS^^} == "TRUE" ]]; then
+source prep_step
+if [[ ${DO_UFS^^} == "TRUE" ]]; then # UFS_MPAS
   source "${USHrrfs}/ufs_fcst.sh"
-else
-  # run the MPAS model
-  source prep_step
+  ${cpreq} "${EXECrrfs}"/ufs_model.x .
+  ${MPI_RUN_CMD} ./ufs_model.x
+  export err=$?
+  err_chk
+  [[ -s ./mpas_out.log ]] && cat ./mpas_out.log
+  if grep -q "CRITICAL ERROR" ./mpas_err.log 2> /dev/null; then  # UFSATM may stop with exit code 0 on fatal errors
+    cat ./mpas_err.log
+    err_exit
+  fi
+
+else  # standalone MPAS
   ${cpreq} "${EXECrrfs}"/atmosphere_model.x .
   ${MPI_RUN_CMD} ./atmosphere_model.x
   export err=$?
   err_chk
-fi
-#
-# saving log.atmosphere.0000.out
-#
-[[ -s ./log.atmosphere.0000.out ]] && cat ./log.atmosphere.0000.out
-#
-# double check status as sometimes atmosphere_model.x exit with 0 but there are still errors (log.atmosphere*err)
-#
-num_err_log=$(find ./log.atmosphere*.err 2>/dev/null | wc -l)
-if (( "${num_err_log}" > 0 )) ; then
-  echo "FATAL ERROR: MPAS model run failed"
-  # saving err log info from the first err log file
-  for f in ./log.atmosphere*.err; do [[ -s "${f}" ]] && echo "--- Saving err info from ${f} ---" && cat "${f}" && break; done
-  err_exit
-else
-  # spinup cycles copy f001 mpasout to com/ directly, don't need the save_for_next task
-  if [[ "${DO_SPINUP:-FALSE}" == "TRUE" ]];  then
-    CDATEp=$( ${NDATE} 1 "${CDATE}" )
-    timestr=$(date -d "${CDATEp:0:8} ${CDATEp:8:2}" +%Y-%m-%d_%H.%M.%S)
-    ${cpreq} "${UMBRELLA_FCST_DATA}/mpasout.${timestr}.nc" "${COMOUT}/fcst_spinup/${WGF}${MEMDIR}"
-    cp "${DATA}/log.atmosphere.0000.out" "${COMOUT}/fcst_spinup/${WGF}${MEMDIR}"
-    if [[ ${DO_UFS^^} == "TRUE" ]]; then
-      for f in mpas_out.log input.nml model_configure ufs.configure constituents.xml; do
-        cp "${DATA}/${f}" "${COMOUT}/fcst_spinup/${WGF}${MEMDIR}"
-      done
-    else
-      cp "${DATA}/namelist.atmosphere" "${COMOUT}/fcst_spinup/${WGF}${MEMDIR}"
-      cp "${DATA}/streams.atmosphere" "${COMOUT}/fcst_spinup/${WGF}${MEMDIR}"
-    fi
-
-  else # prod cycles, cycling mpasout is copied by the save_for_next task so that next cycle can start much earlier; other mpasout files can be copied when fcst completes
-    ${cpreq} "${DATA}/log.atmosphere.0000.out" "${COMOUT}/fcst/${WGF}${MEMDIR}"
-    if [[ ${DO_UFS^^} == "TRUE" ]]; then
-      for f in mpas_out.log input.nml model_configure ufs.configure constituents.xml; do
-        cp "${DATA}/${f}" "${COMOUT}/fcst/${WGF}${MEMDIR}"
-      done
-    else
-      cp "${DATA}/namelist.atmosphere" "${COMOUT}/fcst/${WGF}${MEMDIR}"
-      cp "${DATA}/streams.atmosphere" "${COMOUT}/fcst/${WGF}${MEMDIR}"
-    fi
-    if [[ "${mpasout_interval,,}" != "none"  ]] && [[ -n "${MPASOUT_SAVE2COM_HRS}" ]]; then  # copy mpasout based on the $MPASOUT_SAVE2COM_HRS setting
-      read -ra array <<< "${MPASOUT_SAVE2COM_HRS}"
-      # shellcheck disable=SC2068
-      for fhr in ${array[@]}; do
-        CDATEp=$( ${NDATE} "${fhr}" "${CDATE}" )
-        timestr=$(date -d "${CDATEp:0:8} ${CDATEp:8:2}" +%Y-%m-%d_%H.%M.%S)
-        mpasout_file=${UMBRELLA_FCST_DATA}/mpasout.${timestr}.nc
-        if [[ -s ${mpasout_file} ]]; then
-          ${cpreq} "${mpasout_file}" "${COMOUT}/fcst/${WGF}${MEMDIR}"
-        else
-          echo "WARNING: mpasout_file not found - ${mpasout_file}"
-        fi
-      done
-    fi
-    if [[ "${DO_MODEL_SOUNDINGS}" == "TRUE" ]];  then
-      mkdir soundings
-      mapfile -t stations < <(awk '{print $3}' sounding_locations.txt)
-      for station in "${stations[@]}"; do
-        mkdir "soundings/${station}.${CDATE}"
-        mv "${station}".*.snd "soundings/${station}.${CDATE}"
-      done
-      (
-        cd soundings || exit 1
-        tar -czf "soundings_${CDATE}.tar.gz" ./*."${CDATE}"
-        ${cpreq} "soundings_${CDATE}.tar.gz" "${COMOUT}/fcst/${WGF}${MEMDIR}"
-      )
-    fi
+  [[ -s ./log.atmosphere.0000.out ]] && cat ./log.atmosphere.0000.out
+  #
+  # double check status as sometimes atmosphere_model.x exit with 0 but there are still errors (log.atmosphere*err)
+  #
+  num_err_log=$(find ./log.atmosphere*.err 2>/dev/null | wc -l)
+  if (( "${num_err_log}" > 0 )) ; then
+    echo "FATAL ERROR: MPAS model run failed"
+    # saving err log info from the first err log file
+    for f in ./log.atmosphere*.err; do [[ -s "${f}" ]] && echo "--- Saving err info from ${f} ---" && cat "${f}" && break; done
+    err_exit
   fi
-  exit 0
 fi
+
+# ---------------------------------------------
+# We are good if we get here, so continue other processing 
+if [[ "${DO_SPINUP:-FALSE}" == "TRUE" ]]; then # spinup cycles copy f001 mpasout to com/ directly, don't need the save_for_next task
+  CDATEp=$( ${NDATE} 1 "${CDATE}" )
+  timestr=$(date -d "${CDATEp:0:8} ${CDATEp:8:2}" +%Y-%m-%d_%H.%M.%S)
+  ${cpreq} "${UMBRELLA_FCST_DATA}/mpasout.${timestr}.nc" "${COMOUT}/fcst_spinup/${WGF}${MEMDIR}"
+  if [[ ${DO_UFS^^} == "TRUE" ]]; then
+    for f in mpas_out.log input.nml model_configure ufs.configure constituents.xml; do
+      cp "${DATA}/${f}" "${COMOUT}/fcst_spinup/${WGF}${MEMDIR}"
+    done
+  else
+    cp "${DATA}/log.atmosphere.0000.out" "${COMOUT}/fcst_spinup/${WGF}${MEMDIR}"
+    cp "${DATA}/namelist.atmosphere" "${COMOUT}/fcst_spinup/${WGF}${MEMDIR}"
+    cp "${DATA}/streams.atmosphere" "${COMOUT}/fcst_spinup/${WGF}${MEMDIR}"
+  fi
+
+else # prod cycles, cycling mpasout is copied by the save_for_next task so that next cycle can start much earlier; other mpasout files can be copied when fcst completes
+  if [[ ${DO_UFS^^} == "TRUE" ]]; then
+    for f in mpas_out.log input.nml model_configure ufs.configure constituents.xml; do
+      cp "${DATA}/${f}" "${COMOUT}/fcst/${WGF}${MEMDIR}"
+    done
+  else
+    ${cpreq} "${DATA}/log.atmosphere.0000.out" "${COMOUT}/fcst/${WGF}${MEMDIR}"
+    cp "${DATA}/namelist.atmosphere" "${COMOUT}/fcst/${WGF}${MEMDIR}"
+    cp "${DATA}/streams.atmosphere" "${COMOUT}/fcst/${WGF}${MEMDIR}"
+  fi
+  if [[ "${mpasout_interval,,}" != "none"  ]] && [[ -n "${MPASOUT_SAVE2COM_HRS}" ]]; then  # copy mpasout based on the $MPASOUT_SAVE2COM_HRS setting
+    read -ra array <<< "${MPASOUT_SAVE2COM_HRS}"
+    # shellcheck disable=SC2068
+    for fhr in ${array[@]}; do
+      CDATEp=$( ${NDATE} "${fhr}" "${CDATE}" )
+      timestr=$(date -d "${CDATEp:0:8} ${CDATEp:8:2}" +%Y-%m-%d_%H.%M.%S)
+      mpasout_file=${UMBRELLA_FCST_DATA}/mpasout.${timestr}.nc
+      if [[ -s ${mpasout_file} ]]; then
+        ${cpreq} "${mpasout_file}" "${COMOUT}/fcst/${WGF}${MEMDIR}"
+      else
+        echo "WARNING: mpasout_file not found - ${mpasout_file}"
+      fi
+    done
+  fi
+  if [[ "${DO_MODEL_SOUNDINGS}" == "TRUE" ]];  then
+    mkdir soundings
+    mapfile -t stations < <(awk '{print $3}' sounding_locations.txt)
+    for station in "${stations[@]}"; do
+      mkdir "soundings/${station}.${CDATE}"
+      mv "${station}".*.snd "soundings/${station}.${CDATE}"
+    done
+    (
+      cd soundings || exit 1
+      tar -czf "soundings_${CDATE}.tar.gz" ./*."${CDATE}"
+      ${cpreq} "soundings_${CDATE}.tar.gz" "${COMOUT}/fcst/${WGF}${MEMDIR}"
+    )
+  fi
+fi
+exit 0

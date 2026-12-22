@@ -4,14 +4,14 @@
   debug = ${ufs_debug}
   ccpp_suite = '${ccpp_suite}'
   ic_filename = '${ic_filename}'
-  oro_filename = '${oro_filename}'
-  lbc_filename = ${lbc_filename_nml}
-  stream_list_history = '${stream_list_history}'
-  stream_list_restart = '${stream_list_restart}'
-  stream_list_diag    = '${stream_list_diag}'
-  stream_list_mpasout = '${stream_list_mpasout}'
+  invariant_filename = 'invariant.nc'
+  oro_filename = 'ugwp_oro_data.nc'
+  lbc_filename = ${lbc_list}
+  stream_list_history = 'none'
+  stream_list_restart = 'none'
+  stream_list_diag    = 'none'
+  stream_list_mpasout = 'stream_list/stream_list.atmosphere.da_state'
   warm_start          = ${warm_start}
-  warm_start_filename = '${warm_start_filename}'
   constituents_file   = 'constituents.xml'
   regional = ${regional}
   phys_diag = .true.
@@ -66,7 +66,7 @@
   mpas_lsm_scheme  = '${lsm_scheme}'
 /
 &mpas_nam_stochy
-  mpas_do_sppt       = ${do_sppt}
+  mpas_do_sppt       = .${do_sppt}.
   mpas_do_skeb       = .false.
   mpas_spptint       = 0
   mpas_sppt_1        = 0.8
