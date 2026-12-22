@@ -50,7 +50,6 @@ else
 fi
 mpasout_fh_line=""
 [[ -n "${mpasout_fh}" ]] && mpasout_fh_line="mpasout_fh:             ${mpasout_fh}"
-
 #
 # generate input.nml, model_configure, ufs.configure and constituents.xml  on the fly
 #
@@ -72,3 +71,4 @@ for f in input.nml model_configure ufs.configure; do
   eval "echo \"${file_content}\"" > "${f}"
 done
 ${cpreq} "${PARMrrfs}/ufs_mpas/constituents.xml" .
+rm namelist.atmosphere streams.atmosphere  # UFS-MPAS does not need these
