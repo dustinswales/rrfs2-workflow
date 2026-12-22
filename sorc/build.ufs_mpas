@@ -43,7 +43,7 @@ rm -rf "${BUILD_DIR}"
 # workaround, https://github.com/JCSDA/spack-stack/issues/2241
 if [[ "${use_oneapi^^}" == "TRUE" && -s "${ESMFMKFILE}" ]]; then  # icx rejects "-cxxlib" in esmf.mk
   mkdir -p "${BUILD_DIR}"
-  sed 's/ -cxxlib / -lstdc++ /' "${ESMFMKFILE}" > "${BUILD_DIR}/esmf.mk" || exit 1
+  sed -e 's/ -cxxlib / -lstdc++ /' -e 's/ -threads / /' "${ESMFMKFILE}" > "${BUILD_DIR}/esmf.mk" || exit 1
   CMAKE_FLAGS+=" -DESMFMKFILE=${BUILD_DIR}/esmf.mk"
 fi
 
