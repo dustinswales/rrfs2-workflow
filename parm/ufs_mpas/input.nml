@@ -4,7 +4,7 @@
   debug = ${ufs_debug}
   ccpp_suite = '${ccpp_suite}'
   ic_filename = '${ic_filename}'
-  invariant_filename = 'invariant.nc'
+  invariant_filename = 'invariant.nc' ! only take effects for warm start
   oro_filename = 'ugwp_oro_data.nc'
   lbc_filename = ${lbc_list}
   stream_list_history = 'none'

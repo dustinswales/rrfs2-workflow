@@ -7,29 +7,32 @@
 if [[ "${START_TYPE}" == "cold" ]]; then
   warm_start=.false.
   ic_filename=init.nc
-  invariant_filename=""
 else
   warm_start=.true.
   ic_filename=mpasout.nc
-  invariant_filename=invariant.nc
 fi
 #
-# genereate the LBC list in time order (one file per line in input.nml)
+# determine regional or not, genereate the LBC list in time order
 #
 if [[ "${MESH_NAME}" == global* ]]; then
   regional=.false.
   lbc_list="'none'"
 else
   regional=.true.
-  lbc_end=$(( (10#${fcst_len_hrs_thiscyc} + 10#${lbc_interval} - 1) / 10#${lbc_interval} * 10#${lbc_interval} ))  # cover the end of the forecast
   lbc_list=""
-  for fhr in $(seq 0 "$(( 10#${lbc_interval} ))" "${lbc_end}"); do
-    CDATEp=$( ${NDATE} "${fhr}" "${CDATE}" )
-    timestr=$(date -d "${CDATEp:0:8} ${CDATEp:8:2}" +%Y-%m-%d_%H.%M.%S)
-    if [[ -n "${lbc_list}" ]]; then
-      lbc_list+=$',\n                 '
+  i=0
+  # list 4 files each line
+  for lbc_file in lbc.*.nc; do
+    if (( i > 0 )); then
+      lbc_list+=","
+      if (( i % 4 == 0 )); then
+        lbc_list+=$'\n                 '
+      else
+        lbc_list+=" "
+      fi
     fi
-    lbc_list+="'lbc.${timestr}.nc'"
+    lbc_list+="'${lbc_file}'"
+    i=$(( i + 1 ))
   done
 fi
 #

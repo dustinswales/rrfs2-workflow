@@ -65,7 +65,6 @@ def fcst(xmlFile, expdir, do_ensemble=False, dcEnsGrpInfo=None, do_spinup=False,
     if do_ufs:
         dcTaskEnv['DO_UFS'] = 'TRUE'
         dcTaskEnv['UFS_CCPP_SUITE'] = os.getenv('UFS_CCPP_SUITE', 'MPAS_RRFSv2_alpha')
-        dcTaskEnv['UFS_DT_ATMOS'] = fcst_dt
     if os.getenv('FCST_CONVECTION_SCHEME', 'FALSE').upper() == 'TRUE':
         dcTaskEnv['FCST_CONVECTION_SCHEME'] = "TRUE"
     if os.getenv('FCST_GFL_SUB3D', '') != '':
