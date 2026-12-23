@@ -7,9 +7,14 @@ cd rrfs-workflow/sorc
 ```
 Note: 
 1. The first command is to make sure `git-lfs` is loaded as it is required for cloning RDASApp
-2. `GIT_LFS_SKIP_SMUDGE=1` is to skip downloading git-lfs binary data used by JEDI ctests, which is NOT needed by rrfs-workflow.  
+2. `GIT_LFS_SKIP_SMUDGE=1` is to skip downloading git-lfs binary data used by JEDI ctests, which is NOT needed by rrfs-workflow.   
    This will avoid intermittent RDASApp checkout failures when JCSDA repositories exceed their LFS budget.
-3. If you run cold start forecasts only and don't need data assimilation, run `./build.all noda`.
+3. If you run cold start forecasts only and don't need data assimilation, use `./build.all noda`.
+4. If you run UFS_MPAS, use `./build.all ufs` or `./build.all ufs noda`
+5. Other optional command-line options:
+- chem: Clone the latest cheMPAS-Fire/MPAS-Model.
+- chemrrfs: Clone the latest ufs-community/MPAS-Model.
+- jedi_full_scalars: Use full scalars in JEDI (defaults to REDUCED_SCALARS if not specified).
 
 # 2. Setup and run experiments:
 ### 2.1. copy and modify exp.setup

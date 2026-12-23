@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC1090,SC1091
+set -x
+date
+rundir="$( cd "$( dirname "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )"
+HOMErrfs="$(dirname "${rundir}")"
+COMPILER=${COMPILER:-intel}
+UFSMPAS_DIR="${HOMErrfs}/sorc/ufs-weather-model"
+
+source "${HOMErrfs}/workflow/tools/detect_machine.sh"
+"${HOMErrfs}/workflow/tools/init.sh"
+
+export BUILD_DIR="${UFSMPAS_DIR}/build_wxwf"
+EXEC="${BUILD_DIR}/ufs_model"
+
+modulefile="ufs_${MACHINE}.${COMPILER}.lua"
+if [[ "${COMPILER}" == "intel" ]]; then
+  case "${MACHINE}" in
+    gaeac6|gaeac7|ursa)
+      cd ${UFSMPAS_DIR}/modulefiles || exit 1
+      ln -snf "ufs_${MACHINE}.oneapi.lua" "${modulefile}"
+      use_oneapi=true
+      ;;
+  esac
+fi
+
+set +x
+module purge
+module use "${UFSMPAS_DIR}/modulefiles"
+module load "${modulefile}"
+module list
+set -x
+
+export BUILD_JOBS=${BUILD_JOBS:-8}
+ccpp_suite="MPAS_RRFSv2_alpha"
+extra_opts="-DCMAKE_BUILD_TYPE=Release"
+ #extra_opts="-DCMAKE_BUILD_TYPE=debug  -DDEBUG=ON"  # uncomment this line to build the debug version
+export CMAKE_FLAGS="-DAPP=ATMMPAS -DCCPP_SUITES=${ccpp_suite} -D32BIT=ON -DMPI=ON ${extra_opts}"
+
+echo "compiling ufs-weather-model with the MPAS dynamical core ..."
+rm -rf "${BUILD_DIR}"
+
+# workaround, https://github.com/JCSDA/spack-stack/issues/2241
+if [[ "${use_oneapi^^}" == "TRUE" && -s "${ESMFMKFILE}" ]]; then  # icx rejects "-cxxlib" in esmf.mk
+  mkdir -p "${BUILD_DIR}"
+  sed -e 's/ -cxxlib / -lstdc++ /' -e 's/ -threads / /' "${ESMFMKFILE}" > "${BUILD_DIR}/esmf.mk" || exit 1
+  CMAKE_FLAGS+=" -DESMFMKFILE=${BUILD_DIR}/esmf.mk"
+fi
+
+bash "${UFSMPAS_DIR}/build.sh" || exit 1
+
+mkdir -p "${HOMErrfs}/exec"
+echo "copy ${EXEC} to ../exec/ufs_model.x"
+cp "${EXEC}" "${HOMErrfs}/exec/ufs_model.x" || exit 1
+exit 0
