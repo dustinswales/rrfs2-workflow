@@ -2,7 +2,7 @@
 # Configure appropriate UFS settings for the fcst task
 # (sourced by exrrfs_fcst.sh when DO_UFS=TRUE; only UFS-MPAS specific steps are here)
 #
-# shellcheck disable=SC2154,SC2153
+# shellcheck disable=SC2154,SC2153,SC2034
 #
 if [[ "${START_TYPE}" == "cold" ]]; then
   warm_start=.false.

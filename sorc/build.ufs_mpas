@@ -17,7 +17,7 @@ modulefile="ufs_${MACHINE}.${COMPILER}.lua"
 if [[ "${COMPILER}" == "intel" ]]; then
   case "${MACHINE}" in
     gaeac6|gaeac7|ursa)
-      cd ${UFSMPAS_DIR}/modulefiles || exit 1
+      cd "${UFSMPAS_DIR}"/modulefiles || exit 1
       ln -snf "ufs_${MACHINE}.oneapi.lua" "${modulefile}"
       use_oneapi=true
       ;;

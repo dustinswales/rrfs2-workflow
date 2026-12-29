@@ -84,7 +84,7 @@ cd "${HOMErrfs}/sorc" || exit 1
 
 echo "continue building all components, it may take more than one hour..."
 if [[ "${da_opt}" == "build_rdas" ]]; then
-  ./build.rdas ${ufs_opt} &> ./log.build.rdas 2>&1 &
+  ./build.rdas "${ufs_opt}" &> ./log.build.rdas 2>&1 &
 fi
 
 if [[ "${ufs_opt}" == "ufs" ]]; then  # UFS Weather Model with the MPAS dycore (FCST_MODEL=ufs_mpas)
