@@ -108,7 +108,8 @@ def setup_xml(HOMErrfs, expdir):
                 prep_lbc(xmlFile, expdir)
                 # spin up line
                 prep_ic(xmlFile, expdir, spinup_mode=1)
-                jedivar(xmlFile, expdir, spinup_mode=1)
+                if os.getenv("DO_JEDI", "FALSE").upper() == "TRUE":
+                    jedivar(xmlFile, expdir, spinup_mode=1)
                 if os.getenv("DO_NONVAR_CLOUD_ANA", "FALSE").upper() == "TRUE":
                     nonvar_cldana(xmlFile, expdir, spinup_mode=1)
                 if os.getenv("DO_PYDAMONITOR", "FALSE").upper() == "TRUE":
@@ -116,7 +117,8 @@ def setup_xml(HOMErrfs, expdir):
                 fcst(xmlFile, expdir, do_spinup=True)
                 # prod line
                 prep_ic(xmlFile, expdir, spinup_mode=-1)
-                jedivar(xmlFile, expdir, spinup_mode=-1)
+                if os.getenv("DO_JEDI", "FALSE").upper() == "TRUE":
+                    jedivar(xmlFile, expdir, spinup_mode=-1)
                 if os.getenv("DO_NONVAR_CLOUD_ANA", "FALSE").upper() == "TRUE":
                     nonvar_cldana(xmlFile, expdir, spinup_mode=-1)
                 if os.getenv("DO_PYDAMONITOR", "FALSE").upper() == "TRUE":
@@ -224,9 +226,9 @@ def setup_xml(HOMErrfs, expdir):
     fPath = f"{expdir}/run_rocoto.sh"
     extra = ""
     if machine in ['orion']:
-        extra = "\nmodule use /work/noaa/zrtrr/gge/rocoto/modulefiles"
+        extra = "\nmodule use /work3/noaa/zrtrr/gge/rocoto/modulefiles"
     elif machine in ['hercules']:
-        extra = "\nmodule use /work/noaa/zrtrr/gge/hercules/rocoto/modulefiles"
+        extra = "\nmodule use /work3/noaa/zrtrr/gge/rocoto/modulefiles"
     elif machine in ['gaeac6']:
         extra = "\nmodule use /gpfs/f6/arfs-gsl/world-shared/gge/rocoto/modulefiles"
     elif machine in ['gaeac7']:
