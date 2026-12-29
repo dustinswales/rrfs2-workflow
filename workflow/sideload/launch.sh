@@ -139,18 +139,9 @@ case ${task_id} in
     ;;
   fcst*)
     module purge
-    if [[ "${FCST_MODEL:-mpas}" == "ufs_mpas" ]]; then
-      # run ufs_model.x with the modules it was built with (recorded by sorc/build.ufs)
-      ufs_modulefile=$(cat "${HOMErrfs}/exec/ufs_model.x.modulefile" 2>/dev/null)
-      if [[ -z "${ufs_modulefile}" ]]; then
-        echo "FATAL ERROR: ${HOMErrfs}/exec/ufs_model.x.modulefile not found; run sorc/build.ufs first"
-        exit 1
-      fi
-      if [[ ${MACHINE} == "gaeac6" ]]; then
-        module reset
-      fi
+    if [[ "${DO_UFS^^}" == "TRUE" ]]; then
       module use "${HOMErrfs}/sorc/ufs-weather-model/modulefiles"
-      module load "${ufs_modulefile}"
+      module load "ufs_${MACHINE}.${COMPILER}"
     else
       module load "rrfs/${MACHINE}.${COMPILER}"
     fi

@@ -18,6 +18,7 @@ export USE_MERRA2=false  # false: default GOCART aerosol climatology; true: MERR
 #
 export DO_IODA=true
 export DO_JEDI=true
+export DO_UFS=false
 #export SNUDGETYPES="GGG" # G=gsd_update_soiltq from GSI; P=2022 J Hydro paper; chars=SoilT,SnowT,SoilQ
 export DO_NONVAR_CLOUD_ANA=false
 export COLDSTART_CYCS_DO_DA=false
